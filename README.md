@@ -129,8 +129,21 @@ reales del registro PostgreSQL, usar una base desechable dedicada:
 `TEST_PURCHASES_DATABASE_URL=postgres://... npm test`. Crean tablas y solicitudes
 con identificadores únicos sin borrar datos existentes.
 
+## Agente de IA (smartstock-mcp)
+
+El Gateway expone por GraphQL el análisis de reposición del agente de IA:
+
+- `startReplenishmentAnalysis(sku)`: llama a `POST /analyses` del agente y devuelve el análisis en `PENDING`.
+- `replenishmentAnalysis(id)`: llama a `GET /analyses/:id` y devuelve estado, herramientas usadas, recomendación y `draftOrderId` si se creó un borrador.
+
+| Variable | Valor por defecto | Uso |
+|---|---|---|
+| `MCP_URL` | `http://localhost:3100` | Dirección del agente MCP |
+| `MCP_INTERNAL_TOKEN` | vacío | Token `INTERNAL_TOKEN` del agente |
+
+Si el agente no responde, el Gateway devuelve un error GraphQL `UPSTREAM_UNAVAILABLE`.
+
 ## Integraciones pendientes
 
-Las rutas de Compras son internas; todavía no se exponen operaciones de
-reposición por GraphQL ni hay contrato acordado con MCP. No se accede a las
-bases de otros servicios.
+Las rutas de Compras son internas; todavía no se exponen por GraphQL las
+decisiones sobre borradores. No se accede a las bases de otros servicios.

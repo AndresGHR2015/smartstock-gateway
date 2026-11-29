@@ -7,6 +7,7 @@ import { GrpcClients } from './grpc';
 import { GatewayResolver } from './resolver';
 import { PurchasesController } from './purchases/controller';
 import { PurchasesService } from './purchases/service';
+import { AgentService } from './agent/service';
 
 @Module({
   imports: [
@@ -17,6 +18,6 @@ import { PurchasesService } from './purchases/service';
     }),
   ],
   controllers: [PurchasesController],
-  providers: [GrpcClients, Gateway, GatewayResolver, PurchasesService],
+  providers: [GrpcClients, Gateway, GatewayResolver, PurchasesService, AgentService],
 })
 export class AppModule {}

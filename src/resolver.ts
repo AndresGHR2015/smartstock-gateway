@@ -2,10 +2,15 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { GraphQLError } from 'graphql';
 import { Gateway } from './gateway';
 import { PurchasesService } from './purchases/service';
+import { AgentService } from './agent/service';
 
 @Resolver()
 export class GatewayResolver {
-  constructor(private readonly gateway: Gateway, private readonly purchases: PurchasesService) {}
+  constructor(
+    private readonly gateway: Gateway,
+    private readonly purchases: PurchasesService,
+    private readonly agent: AgentService,
+  ) {}
 
   @Query()
   product(@Args('sku') sku: string) {
@@ -46,5 +51,17 @@ export class GatewayResolver {
   @Mutation()
   createSale(@Args('input') input: { saleId: string; sku: string; quantity: number }) {
     return this.gateway.createSale(input);
+  }
+
+  // Agente de IA: inicia un análisis de reposición en smartstock-mcp
+  @Mutation()
+  startReplenishmentAnalysis(@Args('sku') sku: string) {
+    return this.agent.start(sku);
+  }
+
+  // Agente de IA: consulta el estado y resultado de un análisis
+  @Query()
+  replenishmentAnalysis(@Args('id') id: string) {
+    return this.agent.get(id);
   }
 }
