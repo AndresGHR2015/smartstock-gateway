@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "npm run build && node --test test/*.test.cjs",
+    "test:coverage": "npm run build && c8 --all --src dist --include 'dist/**/*.js' --reporter=text --reporter=lcov --check-coverage --lines 60 node --test test/*.test.cjs",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/main.js"
   },
@@ -40,6 +41,7 @@
   "devDependencies": {
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
+    "c8": "^12.0.0",
     "typescript": "^6.0.3"
   },
   "private": true,
