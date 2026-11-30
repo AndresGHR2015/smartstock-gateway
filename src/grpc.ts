@@ -37,6 +37,10 @@ export class GrpcClients implements OnModuleDestroy {
     return this.call(this.inventory, 'GetInventoryOverview', {}, config.inventoryTimeoutMs);
   }
 
+  listProducts(): Promise<Response> {
+    return this.call(this.inventory, 'ListProducts', {}, config.inventoryTimeoutMs);
+  }
+
   getSalesOverview(): Promise<Response> {
     return this.call(this.sales, 'GetSalesOverview', {}, config.salesTimeoutMs);
   }

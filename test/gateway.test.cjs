@@ -57,3 +57,16 @@ test('rejected sales include only their authoritative rejection reason', async (
   });
   assert.equal((await gateway.sale('id')).rejectionReason, 'INSUFFICIENT_STOCK');
 });
+
+test('products returns the full inventory list and hides bad upstream data', async () => {
+  const list = [
+    { sku: 'SKU-001', name: 'Tornillo', stock: 13, threshold: 15 },
+    { sku: 'SKU-002', name: 'Martillo', stock: 15, threshold: 6 },
+  ];
+  assert.deepEqual(await new Gateway({ listProducts: async () => ({ products: list }) }).products(), list);
+  assert.deepEqual(await new Gateway({ listProducts: async () => ({ products: [] }) }).products(), []);
+  const broken = new Gateway({ listProducts: async () => ({ products: [{ sku: '', name: 'x', stock: -1, threshold: 0 }] }) });
+  await assert.rejects(broken.products(), (error) => error.extensions.code === 'UPSTREAM_UNAVAILABLE');
+  const down = new Gateway({ listProducts: async () => { throw new Error('unavailable'); } });
+  await assert.rejects(down.products(), (error) => error.extensions.code === 'UPSTREAM_UNAVAILABLE');
+});

@@ -28,6 +28,11 @@ export class GatewayResolver {
   }
 
   @Query()
+  products() {
+    return this.gateway.products();
+  }
+
+  @Query()
   salesOverview() {
     return this.gateway.salesOverview();
   }

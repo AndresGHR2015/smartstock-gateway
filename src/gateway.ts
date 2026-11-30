@@ -83,6 +83,19 @@ export class Gateway {
     }
   }
 
+  // Lista completa del inventario para la pantalla de Inventario
+  async products() {
+    try {
+      const { products } = await this.grpc.listProducts();
+      if (!Array.isArray(products) || !products.every(validProduct)) {
+        throw new Error('Invalid product list');
+      }
+      return products;
+    } catch {
+      throw graphError('UPSTREAM_UNAVAILABLE');
+    }
+  }
+
   async salesOverview() {
     try {
       const { units_today, recent } = await this.grpc.getSalesOverview();
