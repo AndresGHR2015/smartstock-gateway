@@ -37,15 +37,7 @@ jobs:
       - name: Run tests and collect coverage
         env:
           TEST_PURCHASES_DATABASE_URL: postgres://gateway:gateway@localhost:5432/gateway_test
-        run: |
-          npm run build
-          mkdir -p coverage
-          node --test --experimental-test-coverage \
-            --test-coverage-include='dist/**/*.js' \
-            --test-reporter=spec --test-reporter-destination=stdout \
-            --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \
-            test/*.test.cjs
-          grep -q "^SF:" coverage/lcov.info
+        run: npm run test:coverage
       - name: Upload coverage
         uses: actions/upload-artifact@v4
         if: always()

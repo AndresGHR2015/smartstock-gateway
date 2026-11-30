@@ -46,6 +46,11 @@ Requiere Node.js 22. GraphQL escucha en `http://localhost:3000/graphql`. Configu
 | `INVENTORY_GRPC_TIMEOUT_MS` | `2000` | Plazo por llamada a Inventario |
 | `SALES_GRPC_TIMEOUT_MS` | `2000` | Plazo por llamada a Ventas |
 
+`npm run test:coverage` compila el servicio y mide todos los archivos JavaScript
+de `dist/`, incluidos los que no ejecutan las pruebas; exige al menos un 60 %
+de líneas. Para incluir las pruebas del registro de Compras, configure
+`TEST_PURCHASES_DATABASE_URL` con una base PostgreSQL de prueba aislada.
+
 Las conexiones gRPC son internas y sin TLS; se necesita una red interna confiable o protección de transporte externa. Los plazos y el puerto deben ser enteros positivos. Dentro de Docker, configure las direcciones con nombres accesibles desde el contenedor, no `localhost` si los servicios son externos:
 
 ```sh
