@@ -1,5 +1,5 @@
 import {
-  BadRequestException, ForbiddenException, Injectable, Logger,
+  BadRequestException, ConflictException, ForbiddenException, Injectable, Logger,
   NotFoundException, OnModuleDestroy, OnModuleInit, ServiceUnavailableException,
 } from '@nestjs/common';
 import { Kafka, Consumer, Producer, logLevel } from 'kafkajs';
@@ -23,6 +23,25 @@ type PurchaseOverview = {
   pending_count: number;
   open_order_count: number;
   needs: { event_id: string; sku: string; occurred_at: string; status: string }[];
+};
+
+// Orden de compra tal como la devuelve Compras (contrato purchases.results.v1).
+export type PurchaseOrder = {
+  order_id: string;
+  need_event_id: string;
+  offer: {
+    offer_id: string;
+    supplier_id: string;
+    sku: string;
+    unit_price: string;
+    currency: string;
+    minimum_quantity: number;
+    lead_time_days: number;
+  };
+  quantity: number;
+  status: 'DRAFT' | 'APPROVED' | 'REJECTED';
+  revision: number;
+  decided_by: string | null;
 };
 
 @Injectable()
@@ -223,6 +242,48 @@ export class PurchasesService implements OnModuleInit, OnModuleDestroy {
       await delay(125, undefined, { signal: this.shutdown.signal });
     } while (this.healthy && Date.now() < deadline);
     throw new ServiceUnavailableException('Resumen de Compras no disponible.');
+  }
+
+  // Envía una solicitud a Compras (por Kafka) y espera su resultado.
+  private async requestAndWait(
+    type: string, payload: Record<string, unknown>, key?: string, timeoutMs = 5000,
+  ): Promise<PurchaseResult> {
+    if (!this.healthy) throw new ServiceUnavailableException('Compras no disponible.');
+    const { request_id } = await this.submit({ type, payload }, key);
+    const deadline = Date.now() + timeoutMs;
+    do {
+      const { result } = await this.get(request_id);
+      if (result) return result;
+      await delay(125, undefined, { signal: this.shutdown.signal });
+    } while (this.healthy && Date.now() < deadline);
+    throw new ServiceUnavailableException('Compras no respondió a tiempo.');
+  }
+
+  // Consulta una orden de compra. Devuelve null si no existe.
+  async order(orderId: string): Promise<PurchaseOrder | null> {
+    const result = await this.requestAndWait('get_order', { order_id: orderId });
+    if (result.outcome === 'NOT_FOUND') return null;
+    if (result.outcome !== 'OK') throw new ServiceUnavailableException('Orden de Compras no disponible.');
+    return result.data as PurchaseOrder;
+  }
+
+  // Decisión humana sobre un borrador: APPROVE o REJECT.
+  // Se usa la revisión actual de la orden para que dos decisiones simultáneas no se pisen.
+  async decide(orderId: string, decision: 'APPROVE' | 'REJECT'): Promise<PurchaseOrder> {
+    const current = await this.order(orderId);
+    if (!current) throw new NotFoundException('Orden no encontrada.');
+    if (current.status !== 'DRAFT') throw new ConflictException('La orden ya fue decidida.');
+    const result = await this.requestAndWait('decide_order', {
+      order_id: orderId,
+      expected_revision: current.revision,
+      decision,
+      actor_id: process.env.PURCHASES_LOCAL_ACTOR_ID || 'local-operator',
+    }, `decide:${orderId}:${current.revision}:${decision}`);
+    if (result.outcome === 'NOT_FOUND') throw new NotFoundException('Orden no encontrada.');
+    if (result.outcome === 'CONFLICT') throw new ConflictException('La orden ya fue decidida.');
+    if (result.outcome === 'FORBIDDEN') throw new ForbiddenException('Decisión no autorizada.');
+    if (result.outcome !== 'OK') throw new ServiceUnavailableException('Compras no pudo registrar la decisión.');
+    return result.data as PurchaseOrder;
   }
 
   async retry(requestId: string) {
